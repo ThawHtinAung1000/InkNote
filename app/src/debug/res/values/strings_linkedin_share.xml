@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug overlay: release retains its unavailable-publishing screen. -->
+    <string name="publishing_title">Share with LinkedIn</string>
+    <string name="publishing_platform_description">Prepare a blog here, then finish posting in LinkedIn.</string>
+    <string name="publishing_why">How sharing works</string>
+    <string name="publishing_why_publish_title">Use your LinkedIn account</string>
+    <string name="publishing_why_publish_body">LinkedIn handles sign-in and the final Post button.</string>
+    <string name="publishing_why_review_body">Edit your text here and review it again in LinkedIn before posting.</string>
+    <string name="publishing_why_offline_body">Write and prepare a preview offline. LinkedIn needs internet to publish.</string>
+    <string name="publishing_setup_title">Share a saved blog</string>
+    <string name="publishing_setup_body">Choose a blog, prepare an excerpt, and open LinkedIn. Your original stays on this device. No access token is needed.</string>
+    <string name="publishing_connect">Share to LinkedIn</string>
+    <string name="publishing_connect_description">Choose a saved blog to share to LinkedIn</string>
+    <string name="publishing_help">How sharing works</string>
+    <string name="publishing_oauth_heading">Sign in within LinkedIn</string>
+    <string name="publishing_oauth_note">Use the account shown in LinkedIn and press its Post button. InkNote cannot verify your LinkedIn account or confirm publication through Android sharing.</string>
+    <string name="publishing_requirements_title">Finish posting in LinkedIn</string>
+    <string name="publishing_requirements_body">Choose a saved blog and edit the preview. Open LinkedIn, check the destination account and audience, then press Post there.\n\nIf LinkedIn cannot accept the share, use Android sharing or copy the text and open the LinkedIn website. Opening another app does not confirm publication. InkNote keeps your local blog and preview.</string>
+    <string name="publishing_open_requirements">LinkedIn posting help</string>
+    <string name="publishing_requirements_url" translatable="false">https://www.linkedin.com/help/linkedin/answer/a528176</string>
+    <string name="linkedin_share_choose">Choose a saved blog</string>
+    <string name="linkedin_share_loading">Loading saved blogs…</string>
+    <string name="linkedin_share_empty">No blogs with text yet. Write and save a blog in your library first.</string>
+    <string name="linkedin_share_untitled">Untitled blog</string>
+    <string name="linkedin_share_draft">Draft</string>
+    <string name="linkedin_share_retry_load">Try again</string>
+    <string name="linkedin_share_advanced">Advanced: Postman / API testing</string>
+    <string name="linkedin_share_api_preview">Choose a blog for an API test post</string>
+    <string name="linkedin_share_preview">Prepare your LinkedIn post</string>
+    <string name="linkedin_share_note">Review the text, then open LinkedIn. Sign in there if asked, check your account and audience, and press Post in LinkedIn. Your local blog stays unchanged. InkNote cannot confirm publication.</string>
+    <string name="linkedin_share_text">Post text / excerpt</string>
+    <string name="linkedin_share_url">Public blog URL (optional)</string>
+    <string name="linkedin_share_url_note">Included as text. LinkedIn controls whether a link preview appears.</string>
+    <string name="linkedin_share_count">%1$d / 3,000 UTF-16 units, including the optional URL</string>
+    <string name="linkedin_share_open">Open LinkedIn</string>
+    <string name="linkedin_share_other">Choose a sharing app</string>
+    <string name="linkedin_share_copy">Copy prepared text</string>
+    <string name="linkedin_share_website">Open LinkedIn website</string>
+    <string name="linkedin_share_back">Back</string>
+    <string name="linkedin_share_chooser">Share your prepared blog</string>
+    <string name="linkedin_share_ready">No token or account connection is required. Publication is completed in LinkedIn.</string>
+    <string name="linkedin_share_opening">Opening the sharing screen…</string>
+    <string name="linkedin_share_sent">Text handed to LinkedIn. Review it there and press Post. Publication is unverified.</string>
+    <string name="linkedin_share_fallback">Choose LinkedIn if it appears in Android sharing. Otherwise return, copy the text, and open the LinkedIn website. Publication is unverified.</string>
+    <string name="linkedin_share_returned">Preview retained. Check your LinkedIn feed to see whether you posted. InkNote has no publication confirmation and will not share again automatically.</string>
+    <string name="linkedin_share_unavailable">No sharing screen could open. Your preview is retained. Install LinkedIn or copy the text and open its website.</string>
+    <string name="linkedin_share_website_notice">The website does not receive your text automatically. Paste the copied text into a new LinkedIn post and review your account and audience.</string>
+    <string name="linkedin_share_copied">Prepared text copied. Paste it into LinkedIn and review before posting.</string>
+    <string name="linkedin_share_copy_failed">Text could not be copied. Your preview is still here.</string>
+    <string name="linkedin_share_text_required">Enter text for your post.</string>
+    <string name="linkedin_share_too_long">Prepare an excerpt within 3,000 units. Nothing is truncated and your local blog is unchanged.</string>
+    <string name="linkedin_share_invalid_url">Enter a public HTTP(S) URL without a username or password, or leave the URL empty.</string>
+    <string name="linkedin_share_invalid_unicode">The preview contains an incomplete Unicode character. Edit it before sharing.</string>
+</resources>

@@ -52,12 +52,14 @@ import wlv.ac.uk.inknote.data.repository.BlogPostRepository;
 import wlv.ac.uk.inknote.model.BlogPost;
 import wlv.ac.uk.inknote.services.BlogPostService;
 import wlv.ac.uk.inknote.ui.MainActivity;
+import wlv.ac.uk.inknote.ui.library.LibraryFragment;
 import wlv.ac.uk.inknote.utils.AppExecutors;
 import wlv.ac.uk.inknote.utils.AttachmentFiles;
 import wlv.ac.uk.inknote.utils.InputValidator;
 import wlv.ac.uk.inknote.utils.ServiceResult;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
@@ -94,6 +96,69 @@ public final class EditorScreenTest {
         }
         if (helper != null) helper.close();
         deleteTree(testDirectory);
+    }
+
+    @Test
+    public void successfulSaveButtonReturnsToLibraryAfterAutosaveKeepsEditorOpen() throws Exception {
+        AtomicReference<EditorViewModel> injected = new AtomicReference<>();
+        scenario = ActivityScenario.launch(MainActivity.class);
+        scenario.onActivity(activity -> {
+            FragmentManager manager = activity.getSupportFragmentManager();
+            manager.executePendingTransactions();
+            manager.registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
+                @Override public void onFragmentPreCreated(
+                        @NonNull FragmentManager fragmentManager, @NonNull Fragment fragment,
+                        @Nullable Bundle savedInstanceState) {
+                    if (!(fragment instanceof EditorFragment)) return;
+                    ViewModelProvider.Factory factory = new ViewModelProvider.Factory() {
+                        @NonNull @Override
+                        public <T extends ViewModel> T create(@NonNull Class<T> modelClass) {
+                            EditorViewModel model = new EditorViewModel(
+                                    application, new SavedStateHandle(), service, executors);
+                            injected.set(model);
+                            return modelClass.cast(model);
+                        }
+                    };
+                    new ViewModelProvider(fragment, factory).get(EditorViewModel.class);
+                }
+            }, false);
+            manager.beginTransaction()
+                    .replace(R.id.fragment_container, LibraryFragment.class, null).commitNow();
+            Fragment library = manager.findFragmentById(R.id.fragment_container);
+            assertNotNull(library);
+            EditorNavigation.open(library, 0L);
+            manager.executePendingTransactions();
+            EditText body = activity.findViewById(R.id.body_input);
+            body.setText("Save this complete message and open the library.");
+        });
+
+        EditorViewModel model = injected.get();
+        assertNotNull(model);
+        awaitValue(model.getState(), state -> state != null
+                && state.status == EditorViewModel.Status.AUTOSAVED);
+        scenario.onActivity(activity -> {
+            FragmentManager manager = activity.getSupportFragmentManager();
+            assertTrue("Autosave must keep writing open.",
+                    manager.findFragmentById(R.id.fragment_container) instanceof EditorFragment);
+            assertTrue(activity.findViewById(R.id.save).performClick());
+        });
+
+        // State SAVED is published immediately before the exit event and its navigation transaction.
+        awaitValue(model.getState(), state -> state != null
+                && state.status == EditorViewModel.Status.SAVED);
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
+        scenario.onActivity(activity -> {
+            FragmentManager manager = activity.getSupportFragmentManager();
+            manager.executePendingTransactions();
+            assertTrue("A successful Save must show the library.",
+                    manager.findFragmentById(R.id.fragment_container) instanceof LibraryFragment);
+            assertEquals(0, manager.getBackStackEntryCount());
+        });
+        ServiceResult<List<BlogPost>> stored = executors.io().submit(
+                () -> service.getLibraryPosts("")).get(10, TimeUnit.SECONDS);
+        assertTrue(stored.isSuccess());
+        assertEquals(1, stored.getData().size());
+        assertFalse(stored.getData().get(0).isDraft());
     }
 
     @Test

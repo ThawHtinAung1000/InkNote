@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:paddingTop="16dp" android:paddingBottom="16dp">
+    <TextView android:id="@+id/linkedin_account" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textAppearance="?attr/textAppearanceTitleMedium" />
+    <TextView android:id="@+id/linkedin_status" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" />
+    <TextView android:id="@+id/linkedin_expiry_status" android:layout_width="match_parent"
+        android:layout_height="wrap_content" />
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:hint="@string/linkedin_token_hint">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/linkedin_token"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="textPassword" android:singleLine="true"
+            android:saveEnabled="false" android:freezesText="false"
+            android:importantForAutofill="noExcludeDescendants"
+            android:imeOptions="flagNoPersonalizedLearning|flagNoExtractUi" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="@string/linkedin_expiry_hint" app:helperText="@string/linkedin_expiry_example">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/linkedin_expiry"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="textNoSuggestions" android:singleLine="true" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <com.google.android.material.textfield.TextInputLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:hint="@string/linkedin_version_hint">
+        <com.google.android.material.textfield.TextInputEditText android:id="@+id/linkedin_version"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:inputType="number" android:singleLine="true" />
+    </com.google.android.material.textfield.TextInputLayout>
+    <ProgressBar android:id="@+id/linkedin_working" style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent" android:layout_height="4dp" android:indeterminate="true"
+        android:contentDescription="@string/linkedin_busy" />
+    <TextView android:id="@+id/linkedin_notice" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:paddingTop="8dp" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/linkedin_validate"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/linkedin_validate" />
+    <com.google.android.material.button.MaterialButton android:id="@+id/linkedin_remove"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/linkedin_remove" />
+</LinearLayout>

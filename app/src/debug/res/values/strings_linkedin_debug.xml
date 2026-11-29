@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="linkedin_debug_heading">LinkedIn • debug testing</string>
+    <string name="linkedin_debug_instructions">Import your Postman member access token. Enable openid, profile and w_member_social. Profile validation does not prove posting permission. Nothing is posted until you press Publish in a preview.</string>
+    <string name="linkedin_token_hint">Access token (leave blank to use stored token)</string>
+    <string name="linkedin_expiry_hint">Optional expiry with timezone</string>
+    <string name="linkedin_expiry_example">Example: 2026-12-31T23:59:00+06:30. Empty means Expiry unknown.</string>
+    <string name="linkedin_version_hint">LinkedIn-Version (YYYYMM)</string>
+    <string name="linkedin_validate">Validate connection</string>
+    <string name="linkedin_remove">Remove connection</string>
+    <string name="linkedin_busy">Working with LinkedIn…</string>
+    <string name="linkedin_preview_title">LinkedIn feed post preview</string>
+    <string name="linkedin_preview_note">Public feed post • plain text. Prepare an excerpt if needed. Your original local blog stays unchanged. An optional public URL adds a link card; this does not create a native LinkedIn article.</string>
+    <string name="linkedin_content_hint">Post text / excerpt</string>
+    <string name="linkedin_url_hint">Public blog URL (optional)</string>
+    <string name="linkedin_title_hint">Link card title</string>
+    <string name="linkedin_description_hint">Link card description (optional)</string>
+    <string name="linkedin_counter">%1$d text units • %2$d / 3,000 commentary budget (includes literal punctuation escapes)</string>
+    <string name="linkedin_publish">Publish publicly to LinkedIn</string>
+    <string name="linkedin_account_settings">Publishing account / replacement token</string>
+    <string name="linkedin_retry">I checked LinkedIn — allow another attempt</string>
+    <string name="linkedin_retry_title">Allow another publish attempt?</string>
+    <string name="linkedin_retry_message">The previous request may have created a post. Continue only after checking the connected account’s LinkedIn feed and confirming that no post was created. The next Publish can create a duplicate.</string>
+    <string name="linkedin_retry_confirm">Allow another attempt</string>
+    <string name="linkedin_back">Back to blog</string>
+    <string name="linkedin_secure_note">Runtime token import. Encrypted on this device and excluded from backups. No LinkedIn password is requested.</string>
+</resources>

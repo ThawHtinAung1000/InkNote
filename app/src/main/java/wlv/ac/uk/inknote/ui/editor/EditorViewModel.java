@@ -75,6 +75,7 @@ public final class EditorViewModel extends AndroidViewModel {
     private boolean removePhoto, photoBlocked, recoveringPhoto, normalSaveRequested;
     private String pendingPhotoUri, originalPhotoPath, photoError;
     private Goal queuedGoal;
+    private Goal retryGoal = Goal.AUTO;
     private Runnable debounce;
     private Status status = Status.EMPTY;
 
@@ -204,6 +205,7 @@ public final class EditorViewModel extends AndroidViewModel {
         if (loadFailed) { loadInitial(); return; }
         photoBlocked = false;
         normalSaveRequested = true;
+        exiting = true;
         request(Goal.SAVE);
     }
     public void saveAndExit() {
@@ -222,6 +224,7 @@ public final class EditorViewModel extends AndroidViewModel {
     }
     public void retry() {
         if (loadFailed) { loadInitial(); return; }
+        if (retryGoal == Goal.SAVE) { save(); return; }
         photoBlocked = false;
         request(Goal.AUTO);
     }
@@ -268,19 +271,21 @@ public final class EditorViewModel extends AndroidViewModel {
                 if (cleared) return;
                 inFlight = false;
                 if (!result.isSuccess()) { fail(result.getFailure().getMessage()); return; }
-                if (saveAsNormal) normalSaveRequested = false;
+                if (saveAsNormal && snapshot.revision == revision) normalSaveRequested = false;
                 acceptSaved(result.getData(), snapshot.revision, saveAsNormal);
-                if (goal == Goal.EXIT && !dirty && pendingPhotoUri == null && !removePhoto) {
+                if ((goal == Goal.SAVE || goal == Goal.EXIT)
+                        && !dirty && pendingPhotoUri == null && !removePhoto) {
                     exiting = false; publish(); exit.setValue(true); return;
                 }
                 if (goal == Goal.EXIT) queuedGoal = Goal.EXIT;
+                else if (goal == Goal.SAVE) queuedGoal = merge(queuedGoal, Goal.SAVE);
                 if (dirty && queuedGoal == null) queuedGoal = Goal.AUTO;
                 pump();
             });
         });
     }
     public void attachPhoto(Uri uri) {
-        if (loading || loadFailed || photoBusy || uri == null) return;
+        if (loading || loadFailed || photoBusy || pendingPhotoUri != null || uri == null) return;
         pendingPhotoUri = uri.toString();
         originalPhotoPath = photoPath;
         recoveringPhoto = false; removePhoto = false; photoBlocked = false; photoError = null;
@@ -288,7 +293,7 @@ public final class EditorViewModel extends AndroidViewModel {
         persistInput(); pump();
     }
     public void removePhoto() {
-        if (loading || loadFailed || photoBusy) return;
+        if (loading || loadFailed || photoBusy || pendingPhotoUri != null) return;
         pendingPhotoUri = null; removePhoto = true; photoBlocked = false; photoError = null;
         revision++; dirty = true;
         persistInput(); pump();
@@ -349,6 +354,8 @@ public final class EditorViewModel extends AndroidViewModel {
         persistInput(); publish();
     }
     private void fail(String message) {
+        // Retry completes the user's failed Save; background/photo retries stay in the editor.
+        retryGoal = normalSaveRequested ? Goal.SAVE : Goal.AUTO;
         error = message; status = Status.ERROR; exiting = false; queuedGoal = null; normalSaveRequested = false;
         persistInput(); publish();
     }

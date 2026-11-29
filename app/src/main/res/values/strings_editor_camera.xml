@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_choose_photo">Choose from gallery</string>
+    <string name="editor_take_photo">Take a photo</string>
+    <string name="editor_camera_error">Could not open the camera. Try again or choose a photo from your gallery.</string>
+</resources>

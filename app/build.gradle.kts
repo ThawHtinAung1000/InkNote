@@ -44,6 +44,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.recyclerview)
     testImplementation(libs.junit)
+    testImplementation(libs.json)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)
 }

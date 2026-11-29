@@ -92,7 +92,7 @@ public final class EditorDatabaseTest {
         assertEquals(37L, retained.getAttachment().getPostId());
         assertEquals("retained.jpg", retained.getAttachment().getRelativePath());
         assertEquals("image/jpeg", retained.getAttachment().getMimeType());
-        assertEquals(3, helper.getReadableDatabase().getVersion());
+        assertEquals(InkNoteDbHelper.DATABASE_VERSION, helper.getReadableDatabase().getVersion());
 
         BlogPost next = repository.insert("New title", "New body", 300L);
         assertTrue(next.getId() > 100L);

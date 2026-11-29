@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <com.google.android.material.button.MaterialButton android:id="@+id/linkedin_advanced_toggle"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/linkedin_share_advanced" />
+    <LinearLayout android:id="@+id/linkedin_advanced_content"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:visibility="gone">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/linkedin_debug_heading" android:accessibilityHeading="true"
+            android:textAppearance="?attr/textAppearanceTitleMedium" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/linkedin_debug_instructions" />
+        <FrameLayout android:id="@+id/linkedin_token_container"
+            android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/linkedin_api_preview"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/linkedin_share_api_preview" />
+    </LinearLayout>
+</LinearLayout>

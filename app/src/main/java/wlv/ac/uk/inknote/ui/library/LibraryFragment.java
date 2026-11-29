@@ -38,6 +38,7 @@ import wlv.ac.uk.inknote.databinding.ItemLibraryTabBinding;
 import wlv.ac.uk.inknote.model.BlogPost;
 import wlv.ac.uk.inknote.ui.editor.EditorFragment;
 import wlv.ac.uk.inknote.ui.editor.EditorNavigation;
+import wlv.ac.uk.inknote.ui.publishing.PublishingNavigation;
 
 public final class LibraryFragment extends Fragment implements LibraryAdapter.Actions {
     private FragmentLibraryBinding binding;
@@ -113,8 +114,10 @@ public final class LibraryFragment extends Fragment implements LibraryAdapter.Ac
         binding.retry.setOnClickListener(clicked -> viewModel.refresh());
         binding.bottomNavigation.setOnItemSelectedListener(item -> {
             if (item.getItemId() == R.id.nav_library) return true;
-            showNotice(getString(item.getItemId() == R.id.nav_uploads
-                    ? R.string.library_uploads_pending : R.string.library_settings_pending));
+            if (item.getItemId() == R.id.nav_uploads) {
+                hideKeyboard();
+                PublishingNavigation.open(this);
+            } else showNotice(getString(R.string.library_settings_pending));
             return false;
         });
         ViewCompat.setTooltipText(binding.newMessage, getString(R.string.library_new_message));

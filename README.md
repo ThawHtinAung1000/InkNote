@@ -210,6 +210,153 @@ LinkedIn is the example destination in the design. A working implementation requ
 
 Any alternative or custom platform must meet the assignment's approval requirements.
 
+### LinkedIn app sharing (debug)
+
+The default debug flow needs **no backend, client secret, OAuth callback, or Postman token**:
+
+1. Open **Uploads → Share to LinkedIn** and choose a saved blog. Alternatively, open a saved
+   blog in the editor and choose **Share to LinkedIn**.
+2. Edit the plain-text preview and optionally append a public HTTP(S) blog URL. The counter
+   includes the URL and uses a conservative 3,000 UTF-16-unit limit. Long blogs remain intact;
+   prepare an excerpt manually. Punctuation, Burmese, emoji, quotes and paragraphs are handed
+   over as literal text, without the Posts API's commentary escaping.
+3. Press **Open LinkedIn**. InkNote attempts Android `ACTION_SEND` with `text/plain` in the
+   installed LinkedIn Android app. LinkedIn controls its receiving screen, signed-in account,
+   audience, link preview and final **Post** action. The receiving app/version determines how
+   it accepts or displays shared text.
+4. If LinkedIn cannot handle the intent, Android's sharing chooser opens. Choose LinkedIn if
+   available. You can also use **Choose a sharing app**, or explicitly **Copy prepared text**
+   and **Open LinkedIn website**. The website receives no private blog text in its URL:
+   paste the copied text into a new LinkedIn post yourself.
+
+Opening a sharing screen is **not publication confirmation**. InkNote does not claim a connected
+account, mark a blog Published, or insert a LinkedIn publication receipt for this flow. Check
+LinkedIn's feed yourself. Returning/cancelling keeps the preview; rotation and Android saved-state
+restoration preserve its text and URL. No sharing action is repeated automatically. Original
+blogs and their timestamps remain unchanged by preparation or handoff.
+
+The existing API client remains available under the collapsed **Advanced: Postman / API testing**
+section. With the advanced section collapsed, opening Uploads or preparing a normal share does not read an API token or call LinkedIn.
+The feature remains debug-only as requested; release uses the inactive bridge.
+
+Native-sharing files: `LinkedInShareContent.java`, `LinkedInShareIntents.java`,
+`LinkedInShareViewModel.java`, `LinkedInShareFragment.java`, `LinkedInUploadsViewModel.java`,
+`LinkedInUploadsController.java`, `LinkedInTokenSettings.java`, and the updated
+`LinkedInFeature.java` in `app/src/debug/java/wlv/ac/uk/inknote/linkedin/`.
+Layouts are `fragment_linkedin_share.xml` and `linkedin_advanced.xml`; strings and debug-only
+screen overlays are in `strings_linkedin_share.xml`. No new database migration or production
+dependency was needed.
+
+Tests capture outgoing intents without launching LinkedIn, cover missing/denied handlers and
+chooser fallback, preserve literal text, check long excerpts, simulate cancellation/process
+restoration, and exercise Uploads → saved-blog selection → editable preview → rotation. The UI
+test verifies that the original disposable blog and publication-receipt count are unchanged.
+The actual installed LinkedIn app, account sign-in, posting UI and final publishing remain manual
+checks; no real posts are created by implementation or tests.
+
+Verification for the native-sharing update on 2026-11-29: **40 JVM tests** and **26 selected
+device tests** passed on the Pixel 6a API 37 emulator. This includes the editor → preview →
+rotation case with a 100,000-character blog, intent fallback, duplicate-tap prevention, and
+unchanged original data/receipt counts. Debug and release builds passed; debug lint passed
+with warnings. All outbound LinkedIn intents in tests were captured or simulated.
+
+[Android sharing guidance](https://developer.android.com/training/sharing/send)
+and [LinkedIn's post limit](https://www.linkedin.com/help/linkedin/answer/a528176).
+
+### Debug-only LinkedIn token testing
+
+The optional advanced API tools implement single-post publishing using an externally generated **member access token**.
+There is no backend, embedded client secret, callback, native OAuth or PKCE flow. Release builds
+use an inert bridge; the LinkedIn client, storage, screens and INTERNET permission exist only in
+`src/debug`. No implementation step publishes a real post.
+
+1. In the LinkedIn developer app, enable **Sign In with LinkedIn using OpenID Connect** and
+   **Share on LinkedIn**. Generate the access token externally in Postman with
+   `openid profile w_member_social` scopes. Import the access token, not the ID token or client secret.
+2. Run the debug app. Open the library's **Uploads** tab (upload icon), then expand
+   **Advanced: Postman / API testing**. Paste the token into the masked **Access token** field.
+3. Optionally enter the actual expiry as an ISO timestamp with a timezone, such as
+   `2026-12-31T23:59:00+06:30`. Leave it empty for **Expiry unknown**; InkNote never infers a lifetime.
+   The API version is editable and defaults to `202610`, verified active in LinkedIn's migration
+   documentation on 2026-11-29. Version support changes; review it before future testing.
+4. Press **Validate connection**. The app calls `GET /v2/userinfo`, stores `sub`, and displays the
+   returned name. Profile validation does **not** establish `w_member_social` permission.
+   Leaving the token input empty reuses the encrypted token. **Remove connection** deletes it.
+5. In the advanced section, select **Choose a blog for an API test post**. Review the validated
+   account and edit the API preview. Long content is never truncated: prepare an excerpt until
+   the budget fits. A previously saved API preview resumes separately from subsequent edits to
+   the local blog. The normal editor **Share to LinkedIn** action uses Android sharing instead.
+6. Optionally supply a public HTTP(S) blog URL, link-card title and description. Without a URL,
+   the request is text-only. Link cards do not scrape thumbnails. This creates a **public feed
+   post**, not a native LinkedIn article. Attached local photos are not uploaded by this flow.
+7. Press **Publish publicly to LinkedIn**. Only HTTP **201** confirms publication. The app stores
+   `x-restli-id`, member identifier, account name and device UTC publication time in SQLite.
+   The published preview shows the receipt and prevents repeated submission.
+
+The preview and local blog survive failures. HTTP 401 requires a replacement token; 403 explains
+the missing product/scopes; 429 requires waiting and a manual attempt. A lost connection, timeout,
+5xx, unexpected successful status, or interrupted process after submission produces **Outcome
+unknown**. No retry or background upload is scheduled. Check the actual LinkedIn feed before
+using **I checked LinkedIn — allow another attempt** and pressing Publish again. Even then, a
+duplicate remains possible if the prior outcome cannot be established. A receipt-storage error
+after HTTP 201 also blocks another attempt.
+
+Tokens use an Android Keystore AES-256-GCM key, fresh generated IVs, authenticated ciphertext,
+and atomic writes to app-private `noBackupFilesDir`. This directory is excluded from cloud
+backup and device transfer by Android. Tokens are never stored in SQLite, source, BuildConfig,
+resources, APK assets, logs, autofill or saved UI state. The token screen disables screenshots
+and clears the input when validation begins or the view is destroyed. A lost/inaccessible
+Keystore key requires removing the connection and importing a token again. The system clipboard
+used to paste a token is controlled by Android; this app does not read it automatically.
+
+Schema **3 → 4** only adds `linkedin_previews` and `linkedin_publications`; existing blog,
+formatting, tags and attachment rows are unchanged. Deleting a local blog removes its preview
+and retains its publication receipt with a null local post reference. Editing/deleting local
+content never edits or deletes LinkedIn posts.
+
+Mocked JVM tests are in `app/src/testDebug`; device tests cover real SQLite migration,
+receipts and Keystore encryption with isolated test files and a unique test key.
+No test needs a real token or calls LinkedIn.
+
+Official references checked for this implementation:
+[Posts API](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api?view=li-lms-2026-10),
+[commentary escaping](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/little-text-format?view=li-lms-2026-10),
+[3,000-character limit](https://www.linkedin.com/help/linkedin/answer/a528176),
+[OpenID userinfo](https://learn.microsoft.com/en-us/linkedin/consumer/integrations/self-serve/sign-in-with-linkedin-v2),
+[active API versions](https://learn.microsoft.com/en-us/linkedin/marketing/integrations/migrations?view=li-lms-2026-10),
+[Android Keystore](https://developer.android.com/privacy-and-security/keystore).
+The counter conservatively budgets UTF-16 units **after** escaping literal little-text syntax;
+this may allow a shorter excerpt than LinkedIn's composer, especially with emoji or punctuation.
+Unicode, Burmese, quotes, paragraphs and newlines are preserved through UTF-8 JSON serialization.
+Live permission checks, posting, actual feed rendering and backup/restore remain manual checks.
+
+Earlier API-only verification on 2026-11-29: `testDebugUnitTest` passed **33 tests** (23 LinkedIn mocks);
+the selected `connectedDebugAndroidTest` suite passed **17 tests** on the Pixel 6a API 37
+emulator, including four new LinkedIn device tests. `assembleDebug`, `assembleRelease`
+and `lintDebug` passed. Lint reports warnings, including older dependency/custom-check
+warnings; it reports no errors. An earlier windowed emulator run was interrupted during an
+editor recreation test; the complete selected suite passed on the headless rerun.
+
+Files changed for this integration:
+
+- `app/src/debug/java/wlv/ac/uk/inknote/linkedin/`: `LinkedInApi.java`,
+  `LinkedInSession.java`, `LinkedInPublisher.java`, `LinkedInStore.java`,
+  `LinkedInRuntime.java`, `LinkedInFeature.java`, `LinkedInSettingsViewModel.java`,
+  `LinkedInPreviewViewModel.java`, `LinkedInPreviewFragment.java`.
+- Debug-only `AndroidManifest.xml`, `res/layout/linkedin_settings.xml`,
+  `res/layout/fragment_linkedin_preview.xml`, `res/values/strings_linkedin_debug.xml`.
+- `app/src/release/java/wlv/ac/uk/inknote/linkedin/LinkedInFeature.java` (inert bridge).
+- Main `InkNoteDbHelper.java`, `EditorFragment.java`, `PublishingAccountFragment.java`,
+  `res/layout/fragment_editor.xml`, `res/layout/fragment_publishing_account.xml`,
+  `res/values/strings_linkedin_entry.xml`.
+- `app/build.gradle.kts`, `gradle/libs.versions.toml`, and this README.
+- Mocked JVM tests: `LinkedInApiTest.java`, `LinkedInPublisherTest.java` in `app/src/testDebug`.
+- Device tests: `LinkedInStoreTest.java`, `LinkedInDebugScreenTest.java`;
+  existing `EditorDatabaseTest.java` and `LibraryDatabaseTest.java` now assert the current
+  schema version while retaining their migration checks.
+
+
+
 ## Logging
 
 Use the shared logger to record sanitised operation names, outcomes, counts, and failures where useful.

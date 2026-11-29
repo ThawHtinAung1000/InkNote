@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/inknest_background">
+    <androidx.core.widget.NestedScrollView android:layout_width="0dp" android:layout_height="0dp"
+        android:fillViewport="true" app:layout_constraintWidth_max="720dp"
+        app:layout_constraintStart_toStartOf="parent" app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="parent" app:layout_constraintBottom_toBottomOf="parent">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="20dp">
+            <com.google.android.material.button.MaterialButton android:id="@+id/linkedin_share_back"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:text="@string/linkedin_share_back" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/linkedin_share_preview" android:accessibilityHeading="true"
+                android:textAppearance="?attr/textAppearanceTitleLarge" />
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:paddingTop="12dp" android:paddingBottom="12dp" android:text="@string/linkedin_share_note" />
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content" android:hint="@string/linkedin_share_text">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/linkedin_share_text"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="textMultiLine|textCapSentences" android:gravity="top"
+                    android:minLines="8" android:saveEnabled="false" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:hint="@string/linkedin_share_url" app:helperText="@string/linkedin_share_url_note">
+                <com.google.android.material.textfield.TextInputEditText android:id="@+id/linkedin_share_url"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:inputType="textUri" android:singleLine="true" android:saveEnabled="false" />
+            </com.google.android.material.textfield.TextInputLayout>
+            <TextView android:id="@+id/linkedin_share_counter"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite" android:paddingTop="8dp" />
+            <TextView android:id="@+id/linkedin_share_error"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite" android:paddingTop="8dp" />
+            <TextView android:id="@+id/linkedin_share_status"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite" android:paddingTop="12dp" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/linkedin_share_open"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/linkedin_share_open" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/linkedin_share_other"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/linkedin_share_other" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/linkedin_share_copy"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/linkedin_share_copy" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/linkedin_share_website"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/linkedin_share_website" />
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.constraintlayout.widget.ConstraintLayout>

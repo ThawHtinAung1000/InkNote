@@ -2,6 +2,7 @@
 agp = "9.5.0"
 appcompatVersion = "1.7.1"
 junit = "4.13.2"
+json = "20260814"
 junitVersion = "1.1.5"
 espressoCore = "3.5.1"
 appcompat = "1.6.1"
@@ -13,6 +14,7 @@ recyclerview = "1.4.0"
 [libraries]
 appcompat-v171 = { module = "androidx.appcompat:appcompat", version.ref = "appcompatVersion" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+json = { module = "org.json:json", version.ref = "json" }
 ext-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
 appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }

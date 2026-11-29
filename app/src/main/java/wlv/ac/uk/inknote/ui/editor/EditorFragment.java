@@ -1,7 +1,11 @@
 package wlv.ac.uk.inknote.ui.editor;
 
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.Context;
+import android.content.Intent;
 import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputFilter;
@@ -51,10 +55,11 @@ public final class EditorFragment extends Fragment {
     public static final String RESULT_CHANGED = "editor_changed";
     private FragmentEditorBinding binding;
     private EditorViewModel viewModel;
+    private CameraCaptureViewModel cameraCapture;
     private EditorFormatting formatting;
     private LocalThumbnailLoader images;
     private LocalThumbnailLoader.Request imageRequest;
-    private AlertDialog tagDialog;
+    private AlertDialog tagDialog, photoDialog;
     private Snackbar notice;
     private boolean rendering;
     private String boundFormat, boundPhoto;
@@ -67,12 +72,32 @@ public final class EditorFragment extends Fragment {
                 if (uri != null && viewModel != null) viewModel.attachPhoto(uri);
             });
 
+    private final ActivityResultLauncher<Uri> camera =
+            registerForActivityResult(new ActivityResultContracts.TakePicture() {
+                @NonNull @Override public Intent createIntent(@NonNull Context context, @NonNull Uri input) {
+                    Intent intent = super.createIntent(context, input);
+                    intent.setClipData(ClipData.newRawUri("Camera photo", input));
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                    return intent;
+                }
+            }, successful -> {
+                if (cameraCapture != null) cameraCapture.onCaptureResult(Boolean.TRUE.equals(successful));
+            });
+
     public static EditorFragment newInstance(long postId) {
         EditorFragment fragment = new EditorFragment();
         Bundle arguments = new Bundle();
         arguments.putLong(EditorViewModel.ARG_POST_ID, postId);
         fragment.setArguments(arguments);
         return fragment;
+    }
+
+    @Override public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        // Pending ActivityResult callbacks are delivered as the Fragment starts.
+        // Both models must exist even when the result precedes view rendering.
+        viewModel = new ViewModelProvider(this).get(EditorViewModel.class);
+        cameraCapture = new ViewModelProvider(this).get(CameraCaptureViewModel.class);
     }
 
     @NonNull @Override
@@ -84,7 +109,6 @@ public final class EditorFragment extends Fragment {
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        viewModel = new ViewModelProvider(this).get(EditorViewModel.class);
         images = new LocalThumbnailLoader(requireContext(),
                 ((InkNoteApplication) requireActivity().getApplication()).getContainer().getExecutors());
         if (savedInstanceState != null) {
@@ -122,16 +146,7 @@ public final class EditorFragment extends Fragment {
         binding.save.setOnClickListener(clicked -> { pullDocument(); viewModel.save(); });
         binding.retrySave.setOnClickListener(clicked -> { pullDocument(); viewModel.retry(); });
         binding.cancelPhoto.setOnClickListener(clicked -> viewModel.cancelPendingPhoto());
-        binding.addPhoto.setOnClickListener(clicked -> {
-            pullDocument();
-            hideKeyboard();
-            try {
-                photoPicker.launch(new PickVisualMediaRequest.Builder()
-                        .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build());
-            } catch (ActivityNotFoundException | SecurityException failure) {
-                showNotice(getString(R.string.editor_photo_picker_error));
-            }
-        });
+        binding.addPhoto.setOnClickListener(clicked -> showPhotoSources());
         binding.removePhoto.setOnClickListener(clicked -> { pullDocument(); viewModel.removePhoto(); });
         binding.addTag.setOnClickListener(clicked -> showAddTag());
         binding.formatBold.setOnClickListener(clicked -> { formatting.toggleBold(); refreshFormatting(); });
@@ -156,8 +171,26 @@ public final class EditorFragment extends Fragment {
             }
         });
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
+        wlv.ac.uk.inknote.linkedin.LinkedInFeature.bindEditor(this, binding, viewModel);
         viewModel.getExit().observe(getViewLifecycleOwner(), requested -> {
             if (Boolean.TRUE.equals(requested)) finishEditor();
+        });
+        cameraCapture.getState().observe(getViewLifecycleOwner(), state -> {
+            updatePhotoActions(viewModel.getState().getValue());
+            if (state.launchUri != null) {
+                Uri destination = cameraCapture.consumeLaunch();
+                if (destination != null) {
+                    try { camera.launch(destination); }
+                    catch (ActivityNotFoundException | SecurityException failure) {
+                        cameraCapture.onLaunchFailed();
+                    }
+                }
+            }
+            deliverCapturedPhoto(viewModel.getState().getValue());
+            if (state.error) {
+                showNotice(getString(R.string.editor_camera_error));
+                cameraCapture.clearError();
+            }
         });
     }
 
@@ -188,9 +221,7 @@ public final class EditorFragment extends Fragment {
         binding.titleInput.setEnabled(editing);
         binding.bodyInput.setEnabled(editing);
         binding.addTag.setEnabled(editing);
-        binding.addPhoto.setEnabled(editing && !state.photoBusy);
-        binding.removePhoto.setEnabled(editing && !state.photoBusy);
-        binding.save.setEnabled(!state.loading && !state.photoBusy && !state.exiting);
+        updatePhotoActions(state);
         binding.formatBold.setEnabled(editing);
         binding.formatItalic.setEnabled(editing);
         binding.formatBullet.setEnabled(editing);
@@ -206,6 +237,50 @@ public final class EditorFragment extends Fragment {
         renderPhoto(state.photoPath);
         refreshFormatting();
         restoreSelectionIfNeeded(state);
+        // A restored editor may still be loading when the camera returns its result.
+        if (deliverCapturedPhoto(state)) return;
+        CameraCaptureViewModel.State capture = cameraCapture.getState().getValue();
+        if (capture != null && capture.importing && !state.loading
+                && !state.pendingPhoto && !state.photoBusy) cameraCapture.onImportFinished();
+    }
+
+    private void updatePhotoActions(EditorViewModel.State state) {
+        if (binding == null || state == null) return;
+        CameraCaptureViewModel.State capture = cameraCapture.getState().getValue();
+        boolean cameraBusy = capture != null && capture.busy;
+        boolean editing = !state.loading && !state.loadFailed && !state.exiting;
+        binding.addPhoto.setEnabled(editing && !state.photoBusy && !state.pendingPhoto && !cameraBusy);
+        binding.removePhoto.setEnabled(editing && !state.photoBusy && !state.pendingPhoto && !cameraBusy);
+        binding.save.setEnabled(!state.loading && !state.photoBusy && !state.exiting && !cameraBusy);
+    }
+
+    private boolean deliverCapturedPhoto(EditorViewModel.State state) {
+        if (state == null || state.loading || state.loadFailed || state.exiting || state.photoBusy || state.pendingPhoto) return false;
+        Uri captured = cameraCapture.consumeCapturedPhoto();
+        if (captured == null) return false;
+        viewModel.attachPhoto(captured);
+        return true;
+    }
+
+    private void showPhotoSources() {
+        pullDocument();
+        hideKeyboard();
+        photoDialog = new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.editor_add_photo)
+                .setItems(new CharSequence[]{getString(R.string.editor_choose_photo),
+                        getString(R.string.editor_take_photo)}, (dialog, which) -> {
+                    if (which == 1) cameraCapture.prepare();
+                    else {
+                        try {
+                            photoPicker.launch(new PickVisualMediaRequest.Builder()
+                                    .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build());
+                        } catch (ActivityNotFoundException | SecurityException failure) {
+                            showNotice(getString(R.string.editor_photo_picker_error));
+                        }
+                    }
+                })
+                .setNegativeButton(R.string.library_cancel, null).create();
+        photoDialog.show();
     }
 
     private static void replaceInput(android.widget.EditText input, CharSequence text) {
@@ -396,6 +471,8 @@ public final class EditorFragment extends Fragment {
     @Override public void onDestroyView() {
         if (tagDialog != null) tagDialog.dismiss();
         tagDialog = null;
+        if (photoDialog != null) photoDialog.dismiss();
+        photoDialog = null;
         if (notice != null) notice.dismiss();
         notice = null;
         binding.bodyInput.setOnSelectionChangedListener(null);

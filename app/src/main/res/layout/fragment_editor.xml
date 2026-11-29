@@ -54,6 +54,14 @@
                 android:text="@string/editor_save" />
         </LinearLayout>
 
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/share_linkedin"
+            style="@style/Widget.InkNest.Library.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:text="@string/share_linkedin" />
+
         <View
             android:layout_width="match_parent"
             android:layout_height="1dp"

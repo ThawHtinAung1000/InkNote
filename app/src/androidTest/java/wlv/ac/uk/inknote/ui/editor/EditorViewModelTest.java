@@ -6,6 +6,9 @@ import android.content.ContextWrapper;
 import android.database.DatabaseErrorHandler;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
@@ -20,6 +23,9 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -38,6 +44,7 @@ import wlv.ac.uk.inknote.model.BlogPost;
 import wlv.ac.uk.inknote.services.BlogPostService;
 import wlv.ac.uk.inknote.utils.AppExecutors;
 import wlv.ac.uk.inknote.utils.AttachmentFiles;
+import wlv.ac.uk.inknote.utils.CameraCaptureFiles;
 import wlv.ac.uk.inknote.utils.ServiceResult;
 
 import static org.junit.Assert.assertEquals;
@@ -45,6 +52,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 /** Exercises real serialized saves using only a private temporary database and owned executors. */
 @RunWith(AndroidJUnit4.class)
@@ -103,6 +111,110 @@ public final class EditorViewModelTest {
         onMain(() -> {
             assertNotNull(model.getState().getValue());
             assertEquals(EditorViewModel.Status.SAVED, model.getState().getValue().status);
+        });
+    }
+
+    @Test
+    public void manualSaveExitsOnlyAfterTheNewestRevisionIsSavedAsAMessage() throws Exception {
+        EditorViewModel model = newModel(new SavedStateHandle());
+        CountDownLatch releaseIo = blockIo();
+        onMain(() -> {
+            model.setDocument("First title", "First body", "");
+            model.save();
+            EditorViewModel.State saving = model.getState().getValue();
+            assertNotNull(saving);
+            assertTrue(saving.exiting);
+            assertFalse(Boolean.TRUE.equals(model.getExit().getValue()));
+            // A retained input update arriving during I/O must also finish before navigation.
+            model.setDocument("Latest title", "Latest body", "");
+            model.saveAndExit();
+        });
+
+        releaseIo.countDown();
+        awaitValue(model.getExit(), Boolean.TRUE::equals);
+        settleQueues();
+
+        List<BlogPost> posts = storedPosts();
+        assertEquals(1, posts.size());
+        assertEquals("Latest title", posts.get(0).getTitle());
+        assertEquals("Latest body", posts.get(0).getBody());
+        assertFalse(posts.get(0).isDraft());
+        onMain(() -> assertEquals(EditorViewModel.Status.SAVED, model.getState().getValue().status));
+    }
+
+    @Test
+    public void manualSaveValidationFailureKeepsTheEditorOpen() throws Exception {
+        EditorViewModel model = newModel(new SavedStateHandle());
+        onMain(() -> {
+            model.setDocument("A title without a body", "", "");
+            model.save();
+        });
+        awaitValue(model.getState(), state -> state != null
+                && state.status == EditorViewModel.Status.ERROR);
+        settleQueues();
+
+        onMain(() -> {
+            assertFalse(Boolean.TRUE.equals(model.getExit().getValue()));
+            assertFalse(model.getState().getValue().exiting);
+            assertEquals("A title without a body", model.getState().getValue().title);
+            assertNotNull(model.getState().getValue().error);
+        });
+        assertTrue(storedPosts().isEmpty());
+    }
+
+    @Test
+    public void retryAfterManualSaveStorageFailureSavesMessageAndExits() throws Exception {
+        File databaseBlocker = new File(testDirectory, InkNoteDbHelper.DATABASE_NAME);
+        assertTrue(databaseBlocker.mkdir());
+        EditorViewModel model = newModel(new SavedStateHandle());
+        onMain(() -> {
+            model.setDocument("Retry Save", "Keep the explicit Save intent after storage recovers.", "");
+            model.save();
+        });
+        awaitValue(model.getState(), state -> state != null
+                && state.status == EditorViewModel.Status.ERROR);
+        settleQueues();
+        onMain(() -> {
+            assertFalse(Boolean.TRUE.equals(model.getExit().getValue()));
+            assertFalse(model.getState().getValue().exiting);
+        });
+
+        assertTrue(databaseBlocker.delete());
+        onMain(model::retry);
+        awaitValue(model.getExit(), Boolean.TRUE::equals);
+        settleQueues();
+
+        List<BlogPost> posts = storedPosts();
+        assertEquals(1, posts.size());
+        assertEquals("Keep the explicit Save intent after storage recovers.", posts.get(0).getBody());
+        assertFalse(posts.get(0).isDraft());
+    }
+
+    @Test
+    public void retryAfterAutosaveStorageFailureKeepsDraftAndEditorOpen() throws Exception {
+        File databaseBlocker = new File(testDirectory, InkNoteDbHelper.DATABASE_NAME);
+        assertTrue(databaseBlocker.mkdir());
+        EditorViewModel model = newModel(new SavedStateHandle());
+        onMain(() -> {
+            model.setDocument("Retry autosave", "A background retry must keep writing open.", "");
+            model.preserveDraft();
+        });
+        awaitValue(model.getState(), state -> state != null
+                && state.status == EditorViewModel.Status.ERROR);
+        settleQueues();
+
+        assertTrue(databaseBlocker.delete());
+        onMain(model::retry);
+        awaitValue(model.getState(), state -> state != null
+                && state.status == EditorViewModel.Status.AUTOSAVED);
+        settleQueues();
+
+        List<BlogPost> posts = storedPosts();
+        assertEquals(1, posts.size());
+        assertTrue(posts.get(0).isDraft());
+        onMain(() -> {
+            assertFalse(Boolean.TRUE.equals(model.getExit().getValue()));
+            assertFalse(model.getState().getValue().exiting);
         });
     }
 
@@ -230,6 +342,87 @@ public final class EditorViewModelTest {
             assertFalse(current.photoBusy);
             assertNull(current.error);
         });
+    }
+
+    @Test
+    public void capturedJpegIsSavedThroughEditorAndCancelledReplacementKeepsOriginalAttachment() throws Exception {
+        EditorViewModel editor = newModel(new SavedStateHandle());
+        AtomicReference<CameraCaptureViewModel> preparedCamera = new AtomicReference<>();
+        onMain(() -> {
+            CameraCaptureViewModel camera = new CameraCaptureViewModel(application,
+                    new SavedStateHandle(), executors, new CameraCaptureFiles(application));
+            ViewModelStore store = new ViewModelStore();
+            store.put("camera", camera);
+            stores.add(store);
+            preparedCamera.set(camera);
+            editor.setDocument("A captured photo", "The message stays beside its local photo.", "");
+            camera.prepare();
+        });
+        CameraCaptureViewModel camera = preparedCamera.get();
+        Uri output = awaitValue(camera.getState(), state -> state.launchUri != null).launchUri;
+        onMain(() -> assertEquals(output, camera.consumeLaunch()));
+
+        // Simulate a real camera writing full JPEG bytes to the granted destination.
+        // The subsequent import still uses the real provider, service and isolated SQLite database.
+        executors.io().submit(() -> {
+            Bitmap bitmap = Bitmap.createBitmap(640, 320, Bitmap.Config.ARGB_8888);
+            try (OutputStream stream = application.getContentResolver().openOutputStream(output)) {
+                assertNotNull(stream);
+                bitmap.eraseColor(Color.rgb(103, 80, 164));
+                assertTrue(bitmap.compress(Bitmap.CompressFormat.JPEG, 95, stream));
+            } finally { bitmap.recycle(); }
+            return null;
+        }).get(10, TimeUnit.SECONDS);
+        onMain(() -> {
+            assertEquals(output, camera.onCaptureResult(true));
+            Uri captured = camera.consumeCapturedPhoto();
+            assertEquals(output, captured);
+            editor.attachPhoto(captured);
+        });
+        EditorViewModel.State imported = awaitValue(editor.getState(), state -> state != null
+                && state.photoPath != null && !state.pendingPhoto && !state.photoBusy);
+        onMain(camera::onImportFinished);
+        settleQueues();
+
+        List<BlogPost> stored = storedPosts();
+        assertEquals(1, stored.size());
+        BlogPost post = stored.get(0);
+        assertEquals("The message stays beside its local photo.", post.getBody());
+        assertTrue(post.isDraft());
+        assertNotNull(post.getAttachment());
+        assertEquals(imported.photoPath, post.getAttachment().getRelativePath());
+        assertEquals("image/jpeg", post.getAttachment().getMimeType());
+        File retained = new File(new File(new File(testDirectory, "files"),
+                AttachmentFiles.DIRECTORY_NAME), imported.photoPath);
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(retained.getAbsolutePath(), bounds);
+        assertEquals(640, bounds.outWidth);
+        assertEquals(320, bounds.outHeight);
+        assertCaptureMissing(output);
+
+        onMain(camera::prepare);
+        Uri cancelled = awaitValue(camera.getState(), state -> state.launchUri != null).launchUri;
+        onMain(() -> {
+            assertEquals(cancelled, camera.consumeLaunch());
+            assertNull(camera.onCaptureResult(false));
+        });
+        settleQueues();
+        assertCaptureMissing(cancelled);
+        List<BlogPost> afterCancel = storedPosts();
+        assertEquals(1, afterCancel.size());
+        assertEquals(post.getId(), afterCancel.get(0).getId());
+        assertEquals(imported.photoPath, afterCancel.get(0).getAttachment().getRelativePath());
+        assertEquals("The message stays beside its local photo.", afterCancel.get(0).getBody());
+        assertTrue(retained.isFile());
+    }
+
+    private void assertCaptureMissing(Uri output) throws Exception {
+        try (InputStream ignored = application.getContentResolver().openInputStream(output)) {
+            fail("The completed or cancelled temporary camera original must be removed.");
+        } catch (FileNotFoundException expected) {
+            // Retained attachment storage, if any, is independent of the camera original.
+        }
     }
 
     @Test

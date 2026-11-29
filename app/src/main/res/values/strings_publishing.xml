@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="publishing_title">Publishing account</string>
+    <string name="publishing_platform">LinkedIn</string>
+    <string name="publishing_platform_description">Connect an eligible LinkedIn account to publish reviewed posts.</string>
+    <string name="publishing_why">Why connect?</string>
+    <string name="publishing_why_publish_title">Publish when connected</string>
+    <string name="publishing_why_publish_body">Direct publishing needs an authorised LinkedIn connection.</string>
+    <string name="publishing_why_review_title">Review before you post</string>
+    <string name="publishing_why_review_body">You always confirm each post. Nothing publishes automatically.</string>
+    <string name="publishing_why_offline_title">Write offline, post when ready</string>
+    <string name="publishing_why_offline_body">All your drafts stay on device. Connect only when you choose to publish.</string>
+    <string name="publishing_offline_reassurance">Offline writing is always available — no account needed to create, edit, or save messages on this device.</string>
+    <string name="publishing_setup_title">LinkedIn setup required</string>
+    <string name="publishing_setup_body">LinkedIn connection is not configured in this build. You can still write, edit, save, and share messages from your library.</string>
+    <string name="publishing_connect">Connect LinkedIn</string>
+    <string name="publishing_connect_description">Connect LinkedIn — setup required</string>
+    <string name="publishing_help">Connection details</string>
+    <string name="publishing_offline_action">Back to library</string>
+    <string name="publishing_oauth_heading">Secure LinkedIn sign-in</string>
+    <string name="publishing_oauth_note">LinkedIn sign-in opens on LinkedIn’s website when connection is configured. InkNest does not ask for your LinkedIn password.</string>
+    <string name="publishing_back_description">Back to library</string>
+    <string name="publishing_requirements_title">LinkedIn connection unavailable</string>
+    <string name="publishing_requirements_body">LinkedIn connection is not available in this version of InkNest. No account has been connected and no message has been published.\n\nYou can continue writing, saving, and sharing messages from your library.</string>
+    <string name="publishing_open_requirements">LinkedIn sign-in information</string>
+    <string name="publishing_close">Close</string>
+    <string name="publishing_browser_error">A browser could not open the LinkedIn requirements.</string>
+    <string name="publishing_requirements_url" translatable="false">https://learn.microsoft.com/en-us/linkedin/shared/authentication/authorization-code-flow-native</string>
+</resources>

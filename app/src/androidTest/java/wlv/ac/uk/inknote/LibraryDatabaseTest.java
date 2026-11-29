@@ -86,7 +86,7 @@ public final class LibraryDatabaseTest {
         assertEquals(37L, retained.getAttachment().getPostId());
         assertEquals("retained.jpg", retained.getAttachment().getRelativePath());
         assertEquals("image/jpeg", retained.getAttachment().getMimeType());
-        assertEquals(3, helper.getReadableDatabase().getVersion());
+        assertEquals(InkNoteDbHelper.DATABASE_VERSION, helper.getReadableDatabase().getVersion());
         assertEquals("", retained.getBodyFormat());
         assertTrue(retained.getTags().isEmpty());
         assertEquals(1, repository.findLibrary("").size());

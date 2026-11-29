@@ -12,7 +12,7 @@ import java.util.Map;
 public final class InkNoteDbHelper extends SQLiteOpenHelper {
 
     public static final String DATABASE_NAME = "inknest.db";
-    public static final int DATABASE_VERSION = 3;
+    public static final int DATABASE_VERSION = 4;
 
     public static final String POSTS = "blog_posts";
     public static final String ATTACHMENTS = "post_attachments";
@@ -74,7 +74,23 @@ public final class InkNoteDbHelper extends SQLiteOpenHelper {
             );
         });
         migrations.put(2, InkNoteDbHelper::migrateToVersionThree);
+        migrations.put(3, InkNoteDbHelper::createLinkedInTables);
         return Collections.unmodifiableMap(migrations);
+    }
+
+    private static void createLinkedInTables(SQLiteDatabase database) {
+        // Additive migration: original posts, attachments, formatting and IDs are untouched.
+        database.execSQL("CREATE TABLE linkedin_previews ("
+                + "post_id INTEGER PRIMARY KEY REFERENCES blog_posts(id) ON DELETE CASCADE, "
+                + "commentary TEXT NOT NULL, source_url TEXT NOT NULL, article_title TEXT NOT NULL, "
+                + "description TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'DRAFT', "
+                + "restli_id TEXT NOT NULL DEFAULT '', account_name TEXT NOT NULL DEFAULT '', "
+                + "published_at INTEGER NOT NULL DEFAULT 0)");
+        database.execSQL("CREATE TABLE linkedin_publications ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "post_id INTEGER REFERENCES blog_posts(id) ON DELETE SET NULL, "
+                + "restli_id TEXT NOT NULL, member_sub TEXT NOT NULL, account_name TEXT NOT NULL, "
+                + "published_at INTEGER NOT NULL)");
     }
 
     private static void migrateToVersionThree(SQLiteDatabase database) {
@@ -132,6 +148,7 @@ public final class InkNoteDbHelper extends SQLiteOpenHelper {
         database.execSQL(createPostsTable(POSTS));
         database.execSQL(createAttachmentsTable(ATTACHMENTS, POSTS));
         database.execSQL(CREATE_POST_ORDER_INDEX);
+        createLinkedInTables(database);
     }
 
     @Override
